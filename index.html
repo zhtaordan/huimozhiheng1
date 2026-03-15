@@ -1,0 +1,2206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>绘墨智衡 - 国画配色辅助应用</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.8/dist/chart.umd.min.js"></script>
+    <!-- 统一的 Tailwind 配置 -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#8B4513',
+                        secondary: '#D2B48C',
+                        accent: '#CD5C5C',
+                        light: '#F5F5DC',
+                        dark: '#3E2723'
+                    },
+                    fontFamily: {
+                        sans: ['Arial', 'sans-serif'],
+                        serif: ['SimSun', 'serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style type="text/tailwindcss">
+        @layer utilities {
+            .content-auto {
+                content-visibility: auto;
+            }
+            .ring-nav-item {
+                @apply absolute flex items-center justify-center w-24 h-24 rounded-full bg-secondary bg-opacity-80 text-dark font-serif text-lg font-bold cursor-pointer transition-all duration-300 hover:bg-opacity-100 hover:scale-110;
+            }
+            
+            .nav-circle {
+                @apply w-20 h-20 rounded-full bg-secondary flex items-center justify-center shadow-lg hover:shadow-xl transition-all duration-300 hover:scale-110 cursor-pointer;
+            }
+            .video-card {
+                @apply relative w-full rounded-lg overflow-hidden shadow-lg mb-4;
+            }
+            .video-duration {
+                @apply absolute bottom-2 right-2 bg-black bg-opacity-70 text-white text-xs px-1 rounded;
+            }
+            .animate-fadeIn {
+                animation: fadeIn 0.5s ease-in-out;
+            }
+            @keyframes fadeIn {
+                from { opacity: 0; }
+                to { opacity: 1; }
+            }
+        }
+    </style>
+</head>
+<body class="bg-light font-serif text-dark">
+    <!-- 标题行 -->
+    <header class="bg-primary text-white py-3 px-4 shadow-md">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-2xl font-bold">绘墨智衡</h1>
+            <div class="flex items-center space-x-3">
+                <i class="fa fa-bell-o text-xl"></i>
+                <i class="fa fa-cog text-xl"></i>
+            </div>
+        </div>
+    </header>
+    <!-- 主要内容区 -->
+    <main class="container mx-auto px-4 py-6 pb-20">
+        <!-- 调色盘样式导航栏 -->
+        <div class="relative w-[40rem] h-[40rem] mx-auto my-8">
+            <!-- 渐变白色背景的调色盘 -->
+            <div class="absolute inset-0 rounded-full bg-gradient-to-br from-white to-gray-100 shadow-xl border-4 border-white"></div>
+            
+            <!-- 五等分直线 -->
+            <div class="absolute inset-0 flex items-center justify-center">
+                <div class="w-full h-0.5 bg-gray-300 absolute transform rotate-[-18deg]"style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);"></div>
+                <div class="w-full h-0.5 bg-gray-300 absolute transform rotate-[54deg]"style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);"></div>
+                <div class="w-full h-0.5 bg-gray-300 absolute transform rotate-[126deg]"style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);"></div>
+                <div class="w-full h-0.5 bg-gray-300 absolute transform rotate-[198deg]"style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);"></div>
+                <div class="w-full h-0.5 bg-gray-300 absolute transform rotate-[270deg]"style="clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);"></div>
+            </div>
+            
+            <!-- 中心Logo - 加大尺寸 -->
+            <div class="absolute inset-0 flex items-center justify-center z-10">
+                <div class="w-48 h-48 rounded-full bg-transparent flex items-center justify-center shadow-lg overflow-hidden">
+                    <img src="https://aka.doubaocdn.com/s/xEqT1wCddq?alice_filename=40355b60b19dd8a575bda44701ec9343.png" alt="绘墨智衡" class="w-48 h-48 object-cover object-center rounded-full border-2 border-white" id="center-logo">
+                </div>
+            </div>
+            
+             <!-- 导航按钮 - 提高优先级显示在圆盘之上 -->
+            <!-- 顶部 - 温度调节 -->
+            <button onclick="showModal('temperature')" class="absolute top-28 left-1/2 transform -translate-x-1/2 -translate-y-1/2 w-40 h-40 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300 active:scale-95 z-20">
+                <i class="fa fa-thermometer-half text-2xl"></i>
+                <span class="text-sm mt-1">温度调节</span>
+            </button>
+            
+            <!-- 右上角 - 拍照识色 -->
+            <button onclick="showModal('photo-color')" class="absolute top-56 right-0 transform -translate-x-1/4 -translate-y-1/3 w-40 h-40 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300 active:scale-95 z-20">
+                <i class="fa fa-camera text-2xl"></i>
+                <span class="text-sm mt-1">拍照识色</span>
+            </button>
+            
+            <!-- 右下角 - 陪伴教学 -->
+            <button onclick="showModal('companion')" class="absolute bottom-1/4 right-40 transform translate-x-1/3 translate-y-1/2 w-40 h-40 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300 active:scale-95 z-20">
+                <i class="fa fa-video-camera text-2xl"></i>
+                <span class="text-sm mt-1">临摹教学</span>
+            </button>
+            
+            <!-- 左下角 - 基础配色教学 -->
+            <button onclick="showModal('tutorial')" class="absolute top-56 left-20 transform -translate-x-1/4 -translate-y-1/3 w-40 h-40 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300 active:scale-95 z-20">
+                <i class="fa fa-book text-2xl"></i>
+                <span class="text-sm mt-1">基础教学</span>
+            </button>
+            
+            <!-- 底部 - 色彩助手 -->
+            <button onclick="showModal('color-assistant')" class="absolute bottom-1/4 left-12 transform translate-x-1/3 translate-y-1/2 w-40 h-40 rounded-full bg-white shadow-lg flex items-center justify-center text-primary hover:bg-primary hover:text-white transition-all duration-300 active:scale-95 z-20">
+                <i class="fa fa-paint-brush text-2xl"></i>
+                <span class="text-sm mt-1">色彩助手</span>
+            </button>
+        </div>
+        <!-- 智能配墨计算器按钮 -->
+        <div class="flex justify-center mb-8">
+            <button onclick="showModal('ink-calculator')" 
+                    class="w-4/5 bg-primary hover:bg-opacity-90 text-white font-bold py-4 px-6 rounded-lg focus:outline-none focus:shadow-outline transition-all duration-300 shadow-lg">
+                <i class="fa fa-calculator mr-2 text-xl"></i> 智能配墨计算器
+            </button>
+        </div>
+
+        <!-- 基础配色教学视频展示区 -->
+        <section class="mt-12">
+            <h2 class="text-xl font-bold mb-4 border-l-4 border-primary pl-3">精选教学视频</h2>
+            <div class="grid grid-cols-2 gap-4">
+                <!-- 视频1 -->
+                <div class="video-card" onclick="playVideo('video1')">
+                    <img src="https://aka.doubaocdn.com/s/Fuqj1wCebn" alt="国画基础配色教程" class="w-full h-32 object-cover">
+                    <div class="p-2">
+                        <h3 class="text-sm font-bold">国画基础配色教程</h3>
+                        <p class="text-xs text-gray-600">让人惊叹的传统国画调色方法</p>
+                    </div>
+                    <div class="video-duration">03:09</div>
+                </div>
+                
+                <!-- 视频2 -->
+                <div class="video-card" onclick="playVideo('video2')">
+                    <img src="https://aka.doubaocdn.com/s/VhV21wCebo" alt="工笔染色技法" class="w-full h-32 object-cover">
+                    <div class="p-2">
+                        <h3 class="text-sm font-bold">工笔染色技法</h3>
+                        <p class="text-xs text-gray-600">工笔画八种染色技法</p>
+                    </div>
+                    <div class="video-duration">01:49</div>
+                </div>
+                
+                <!-- 视频3 -->
+                <div class="video-card" onclick="playVideo('video3')">
+                    <img src="https://aka.doubaocdn.com/s/wWEe1wCebo" alt="国画基础笔法" class="w-full h-32 object-cover">
+                    <div class="p-2">
+                        <h3 class="text-sm font-bold">国画基础笔法</h3>
+                        <p class="text-xs text-gray-600">勾 皴 擦 点 染 国画五点基本笔法</p>
+                    </div>
+                    <div class="video-duration">03:29</div>
+                </div>
+                
+                <!-- 视频4 -->
+                <div class="video-card" onclick="playVideo('video4')">
+                    <img src="https://aka.doubaocdn.com/s/uA601wCebn" alt="国画用纸选择教程" class="w-full h-32 object-cover">
+                    <div class="p-2">
+                        <h3 class="text-sm font-bold">国画用纸选择教程</h3>
+                        <p class="text-xs text-gray-600">国画纸咋挑？一期视频教会你！！</p>
+                    </div>
+                    <div class="video-duration">06:16</div>
+                </div>
+            </div>
+        </section>
+    </main>
+    <!-- 底部导航栏 -->
+    <footer class="fixed bottom-0 left-0 right-0 bg-white shadow-lg border-t border-gray-200 z-50">
+        <div class="container mx-auto flex justify-around py-3">
+            <a href="#" class="flex flex-col items-center text-primary">
+                <i class="fa fa-home text-2xl"></i>
+                <span class="text-xs mt-1">首页</span>
+            </a>
+            <a href="#" class="flex flex-col items-center text-gray-500" onclick="showProfile()">
+                <i class="fa fa-user-o text-2xl"></i>
+                <span class="text-xs mt-1">我的</span>
+            </a>
+        </div>
+    </footer>
+    <!-- 悬浮窗组件 -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden" onclick="handleModalClick(event)">
+        <div class="bg-white rounded-lg w-11/12 max-w-lg max-h-[80vh] relative">
+            <button class="absolute top-4 right-4 text-gray-500 text-xl z-10" onclick="hideModal()">
+                <i class="fa fa-times"></i>
+            </button>
+            <div id="modal-content" class="p-6 pt-10 overflow-y-auto max-h-[calc(80vh-2rem)]"></div>
+        </div>
+    </div>
+    <script>
+        // 智能配墨计算器功能
+        let isDragging = false;
+        let currentKnob = null;
+        
+        // 页面加载时初始化配墨方案
+        document.addEventListener('DOMContentLoaded', function() {
+            // 设置初始值
+            document.getElementById('ink-amount').textContent = '15';
+            document.getElementById('water-amount').textContent = '10';
+            
+            // 设置初始旋钮位置
+            document.getElementById('ink-progress').style.width = '60%';
+            document.getElementById('ink-knob').style.left = '60%';
+            
+            document.getElementById('water-progress').style.width = '40%';
+            document.getElementById('water-knob').style.left = '40%';
+            
+            // 初始化配比比例和建议
+            updateInkRatio();
+            updateInkSuggestion();
+        });
+        
+        // 更新配比比例
+        function updateInkRatio() {
+            const inkAmount = parseInt(document.getElementById('ink-amount').textContent);
+            const waterAmount = parseInt(document.getElementById('water-amount').textContent);
+            
+            // 计算简化的比例
+            let ratioText = '';
+            if (waterAmount === 0) {
+                ratioText = '纯墨汁';
+            } else {
+                const gcd = (a, b) => b === 0 ? a : gcd(b, a % b);
+                const divisor = gcd(inkAmount, waterAmount);
+                const inkPart = inkAmount / divisor;
+                const waterPart = waterAmount / divisor;
+                ratioText = `墨汁 : 水 = ${inkPart} : ${waterPart}`;
+            }
+            
+            document.getElementById('ink-ratio').textContent = ratioText;
+        }
+        
+        // 更新配墨建议
+        function updateInkSuggestion() {
+            const inkAmount = parseInt(document.getElementById('ink-amount').textContent);
+            const waterAmount = parseInt(document.getElementById('water-amount').textContent);
+            const totalAmount = inkAmount + waterAmount;
+            const inkRatio = (inkAmount / totalAmount * 100).toFixed(1);
+            
+            let suggestion = `当前配比：墨汁${inkAmount}毫升，清水${waterAmount}毫升，墨汁比例${inkRatio}%。`;
+            let tips = '';
+            
+            if (inkRatio > 70) {
+                suggestion += ' 墨汁较浓，适合需要强烈对比的作品。';
+                tips = '墨汁较浓，注意控制行笔速度，避免墨汁堆积；适合表现山石、树干等需要力度的部分。';
+            } else if (inkRatio > 50) {
+                suggestion += ' 墨汁浓度适中，适合大多数书法创作。';
+                tips = '墨汁浓度适中，适合楷书、行书等常见书体；下笔要稳，行笔要匀。';
+            } else if (inkRatio > 30) {
+                suggestion += ' 墨汁较淡，适合表现细腻的细节。';
+                tips = '墨汁较淡，适合表现云雾、水流等轻柔的效果；可多次叠加增强效果。';
+            } else {
+                suggestion += ' 墨汁很淡，适合特殊效果的表现。';
+                tips = '墨汁很淡，适合表现远处的景物或特殊的艺术效果；注意控制水分，避免晕染过大。';
+            }
+            
+            document.getElementById('ink-suggestion').textContent = suggestion;
+            document.getElementById('ink-tips').textContent = tips;
+        }
+        
+        // 更新旋钮位置和数值
+        function updateKnobPosition(knobType, percentage) {
+            if (knobType === 'ink') {
+                document.getElementById('ink-progress').style.width = percentage + '%';
+                document.getElementById('ink-knob').style.left = percentage + '%';
+                
+                // 根据百分比计算墨汁毫升数 (5%-95% 对应 5-30毫升)
+                const inkAmount = Math.round((percentage - 5) / 90 * 25 + 5);
+                document.getElementById('ink-amount').textContent = inkAmount;
+            } else if (knobType === 'water') {
+                document.getElementById('water-progress').style.width = percentage + '%';
+                document.getElementById('water-knob').style.left = percentage + '%';
+                
+                // 根据百分比计算清水毫升数 (5%-95% 对应 5-20毫升)
+                const waterAmount = Math.round((percentage - 5) / 90 * 15 + 5);
+                document.getElementById('water-amount').textContent = waterAmount;
+            }
+            
+            // 更新配墨建议和配比比例
+            updateInkSuggestion();
+            updateInkRatio();
+        }
+        
+        // 处理鼠标移动
+        function handleMouseMove(event) {
+            if (!isDragging) return;
+            
+            const container = currentKnob === 'ink' ? 
+                document.getElementById('ink-progress').parentElement : 
+                document.getElementById('water-progress').parentElement;
+            
+            const rect = container.getBoundingClientRect();
+            let percentage = ((event.clientX - rect.left) / rect.width) * 100;
+            percentage = Math.min(Math.max(percentage, 5), 95);
+            
+            updateKnobPosition(currentKnob, percentage);
+        }
+        
+        // 处理触摸移动
+        function handleTouchMove(event) {
+            if (!isDragging) return;
+            event.preventDefault();
+            
+            const container = currentKnob === 'ink' ? 
+                document.getElementById('ink-progress').parentElement : 
+                document.getElementById('water-progress').parentElement;
+            
+            const rect = container.getBoundingClientRect();
+            const touch = event.touches[0];
+            let percentage = ((touch.clientX - rect.left) / rect.width) * 100;
+            percentage = Math.min(Math.max(percentage, 5), 95);
+            
+            updateKnobPosition(currentKnob, percentage);
+        }
+        
+        // 停止拖拽
+        function stopDragging() {
+            isDragging = false;
+            currentKnob = null;
+            
+            document.removeEventListener('mousemove', handleMouseMove);
+            document.removeEventListener('mouseup', stopDragging);
+            document.removeEventListener('touchmove', handleTouchMove);
+            document.removeEventListener('touchend', stopDragging);
+        }
+        
+        // 开始拖拽
+        function startDragging(event, knobType) {
+            event.preventDefault();
+            isDragging = true;
+            currentKnob = knobType;
+            
+            document.addEventListener('mousemove', handleMouseMove);
+            document.addEventListener('mouseup', stopDragging);
+            document.addEventListener('touchmove', handleTouchMove, { passive: false });
+            document.addEventListener('touchend', stopDragging);
+        }
+        
+        // 计算配墨方案
+        function calculateInkAmount() {
+            const paperMaterial = document.getElementById('paper-material').value;
+            const paperSize = document.getElementById('paper-size').value;
+            const characterCount = document.getElementById('character-count').value;
+            const brushSize = document.getElementById('brush-size').value;
+            const fontType = document.getElementById('font-type').value;
+            const modelInfo = document.getElementById('model-info').value;
+            
+            // 验证输入
+            if (!paperMaterial || !paperSize || !characterCount || !brushSize || !fontType) {
+                alert('请填写完整的信息');
+                return;
+            }
+            
+            // 模拟AI计算 - 根据输入参数计算最佳墨水量
+            setTimeout(() => {
+                // 根据不同参数计算基础墨水量
+                let baseInkAmount = 10;
+                let baseWaterAmount = 5;
+                
+                // 根据纸张材质调整
+                if (paperMaterial.includes('生宣')) {
+                    baseInkAmount += 2;
+                    baseWaterAmount += 3;
+                } else if (paperMaterial.includes('熟宣')) {
+                    baseInkAmount += 1;
+                    baseWaterAmount -= 1;
+                } else if (paperMaterial.includes('卡纸')) {
+                    baseInkAmount += 3;
+                    baseWaterAmount -= 2;
+                }
+                
+                // 根据纸张尺寸调整
+                if (paperSize.includes('六尺')) {
+                    baseInkAmount += 8;
+                    baseWaterAmount += 5;
+                } else if (paperSize.includes('四尺')) {
+                    baseInkAmount += 5;
+                    baseWaterAmount += 3;
+                } else if (paperSize.includes('三尺')) {
+                    baseInkAmount += 2;
+                    baseWaterAmount += 1;
+                }
+                
+                // 根据字数调整
+                const charCount = parseInt(characterCount);
+                if (charCount > 200) {
+                    baseInkAmount += 6;
+                    baseWaterAmount += 4;
+                } else if (charCount > 100) {
+                    baseInkAmount += 4;
+                    baseWaterAmount += 2;
+                } else if (charCount > 50) {
+                    baseInkAmount += 2;
+                    baseWaterAmount += 1;
+                }
+                
+                // 根据笔毫大小调整
+                if (brushSize.includes('大') || brushSize.includes('斗')) {
+                    baseInkAmount += 4;
+                    baseWaterAmount += 2;
+                } else if (brushSize.includes('中')) {
+                    baseInkAmount += 2;
+                    baseWaterAmount += 1;
+                } else if (brushSize.includes('小')) {
+                    baseInkAmount -= 1;
+                    baseWaterAmount -= 1;
+                }
+                
+                // 根据字体类型调整
+                if (fontType.includes('草')) {
+                    baseInkAmount += 2;
+                    baseWaterAmount -= 1;
+                } else if (fontType.includes('行')) {
+                    baseInkAmount += 1;
+                    baseWaterAmount += 0;
+                } else if (fontType.includes('楷')) {
+                    baseInkAmount += 0;
+                    baseWaterAmount += 1;
+                } else if (fontType.includes('隶')) {
+                    baseInkAmount += 1;
+                    baseWaterAmount += 2;
+                }
+                
+                // 设置初始值并显示结果
+                document.getElementById('ink-amount').textContent = baseInkAmount;
+                document.getElementById('water-amount').textContent = baseWaterAmount;
+                
+                // 设置旋钮位置
+                const inkPercentage = Math.min(Math.max((baseInkAmount / 30) * 100, 20), 90);
+                const waterPercentage = Math.min(Math.max((baseWaterAmount / 20) * 100, 10), 80);
+                
+                document.getElementById('ink-progress').style.width = inkPercentage + '%';
+                document.getElementById('ink-knob').style.left = inkPercentage + '%';
+                
+                document.getElementById('water-progress').style.width = waterPercentage + '%';
+                document.getElementById('water-knob').style.left = waterPercentage + '%';
+                
+                // 生成配墨建议
+                let suggestion = `根据您提供的信息，建议使用${baseInkAmount}毫升墨汁和${baseWaterAmount}毫升清水。`;
+                let tips = '';
+                
+                // 根据不同情况生成具体建议
+                if (paperMaterial.includes('生宣')) {
+                    suggestion += ' 生宣纸吸水性强，建议墨汁稍浓一些。';
+                    tips += '1. 生宣上墨后会迅速扩散，下笔要果断；2. 可先在废纸上测试墨色；3. 墨汁不宜过稀，以免晕染过大。';
+                } else if (paperMaterial.includes('熟宣')) {
+                    suggestion += ' 熟宣纸不吸水，建议墨汁稍淡一些。';
+                    tips += '1. 熟宣墨色不易扩散，适合精细作品；2. 可多次叠加墨色；3. 注意墨汁不要太浓，以免不易晕染。';
+                }
+                
+                if (fontType.includes('草')) {
+                    suggestion += ' 草书需要流畅的线条，墨汁浓度要适中。';
+                    tips += ' 草书讲究气势连贯，墨汁浓度要均匀，避免中途断墨。';
+                } else if (fontType.includes('楷')) {
+                    suggestion += ' 楷书需要清晰的笔画，墨汁浓度要稳定。';
+                    tips += ' 楷书讲究笔画工整，建议墨汁浓度适中，避免过浓导致笔画臃肿。';
+                }
+                
+                document.getElementById('ink-suggestion').textContent = suggestion;
+                document.getElementById('ink-tips').textContent = tips;
+                
+                // 更新配比比例
+                updateInkRatio();
+                
+                // 结果区域已默认显示，无需额外操作
+            }, 1000);
+        }
+        
+        // 显示悬浮窗
+        function showModal(type) {
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            // 禁止背景滚动
+            document.body.style.overflow = 'hidden';
+            
+            // 根据类型加载不同内容
+            switch(type) {
+                case 'ink-calculator':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center text-primary">智能配墨计算器</h2>
+                        <div class="grid grid-cols-2 gap-3 mb-4">
+                            <!-- 纸张材质 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">纸张材质</label>
+                                <div class="flex items-center">
+                                    <input type="text" id="paper-material" placeholder="如：宣纸、卡纸" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写：宣纸，卡纸，绢纸，皮纸等">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 纸张尺寸 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">纸张尺寸</label>
+                                <div class="flex items-center">
+                                    <input type="text" id="paper-size" placeholder="如：四尺、六尺" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写：四尺、六尺、八尺或具体尺寸">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 预计字数 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">预计字数</label>
+                                <div class="flex items-center">
+                                    <input type="number" id="character-count" placeholder="如：100" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写预计书写的总字数">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 笔毫大小 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">笔毫大小</label>
+                                <div class="flex items-center">
+                                    <input type="text" id="brush-size" placeholder="如：大楷、中楷" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写：大楷、中楷、小楷、斗笔等">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 字体类型 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">字体类型</label>
+                                <div class="flex items-center">
+                                    <input type="text" id="font-type" placeholder="如：楷书、行书" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写：楷书、行书、草书、隶书、篆书等">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- 字帖信息 -->
+                            <div class="relative">
+                                <label class="block text-sm font-bold mb-1 text-gray-700">字帖信息</label>
+                                <div class="flex items-center">
+                                    <input type="text" id="model-info" placeholder="如：兰亭序" 
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary text-sm">
+                                    <div class="ml-1 relative" title="填写参考的字帖名称或风格特点">
+                                        <i class="fa fa-exclamation-circle text-gray-500 cursor-help"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 计算按钮 -->
+                        <button onclick="calculateInkAmount()" 
+                                class="w-full bg-primary hover:bg-opacity-90 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition-all duration-300 mb-6">
+                            <i class="fa fa-calculator mr-2"></i> 智能计算配墨量
+                        </button>
+                        
+                        <!-- 计算结果区域 -->
+                        <div id="ink-calculation-result">
+                            <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                                <h3 class="font-bold text-lg mb-3 text-center">配墨方案</h3>
+                                
+                                <!-- 墨汁旋钮 -->
+                                <div class="mb-6">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm font-bold">墨汁浓度</span>
+                                        <span class="text-sm text-gray-600">墨汁：<span id="ink-amount">15</span>毫升</span>
+                                    </div>
+                                    <div class="relative">
+                                        <div class="w-full h-4 bg-gray-200 rounded-full">
+                                            <div class="absolute left-0 top-0 h-4 bg-primary rounded-full" id="ink-progress" style="width: 60%;"></div>
+                                        </div>
+                                        <div class="absolute w-8 h-8 bg-white border-4 border-primary rounded-full cursor-pointer shadow-lg" id="ink-knob" style="left: 56%; top: -8px; transform: translateX(-50%);" onmousedown="startDragging(event, 'ink')" ontouchstart="startDragging(event, 'ink')">
+                                        </div>
+                                        
+                                        <!-- 圆盘底部标签 -->
+                                        <div class="flex justify-between mt-6">
+                                            <span class="text-sm font-bold text-red-500">淡</span>
+                                            <span class="text-sm font-bold text-primary">浓</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 清水旋钮 -->
+                                <div class="mb-6">
+                                    <div class="flex justify-between items-center mb-2">
+                                        <span class="text-sm font-bold">清水比例</span>
+                                        <span class="text-sm text-gray-600">清水：<span id="water-amount">10</span>毫升</span>
+                                    </div>
+                                    <div class="relative">
+                                        <div class="w-full h-4 bg-gray-200 rounded-full">
+                                            <div class="absolute left-0 top-0 h-4 bg-blue-400 rounded-full" id="water-progress" style="width: 40%;"></div>
+                                        </div>
+                                        <div class="absolute w-8 h-8 bg-white border-4 border-blue-400 rounded-full cursor-pointer shadow-lg" id="water-knob" style="left: 36%; top: -8px; transform: translateX(-50%);" onmousedown="startDragging(event, 'water')" ontouchstart="startDragging(event, 'water')">
+                                        </div>
+                                        <div class="flex justify-between mt-1">
+                                            <span class="text-xs text-blue-400">少</span>
+                                            <span class="text-xs text-gray-800">适中</span>
+                                            <span class="text-xs text-blue-600">多</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                
+                                <!-- 配比信息 -->
+                                <div class="bg-white p-3 rounded-lg mb-4 shadow-sm">
+                                    <p class="text-sm font-bold mb-1">配比比例</p>
+                                    <p id="ink-ratio" class="text-sm">墨汁 : 水 = 3 : 1</p>
+                                </div>
+                                
+                                <!-- 使用建议 -->
+                                <div class="bg-white p-3 rounded-lg shadow-sm">
+                                    <p class="text-sm font-bold mb-1">使用建议</p>
+                                    <p id="ink-suggestion" class="text-sm text-gray-700">
+                                        建议先在废纸上测试墨色浓度，根据实际情况微调水量。书写时注意控制笔锋，保持墨色均匀。
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'temperature':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center">温度调节</h2>
+                        <div class="mb-4">
+                            <label class="block text-gray-700 text-sm font-bold mb-2" for="ink-type">
+                                墨汁类型
+                            </label>
+                            <input class="shadow appearance-none border rounded w-full py-2 px-3 text-gray-700 leading-tight focus:outline-none focus:shadow-outline" id="ink-type" type="text" placeholder="输入墨汁类型（如：油烟墨、松烟墨）">
+                        </div>
+                        <button class="bg-primary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full" onclick="generateTemperatureRatio()">
+                            生成配比
+                        </button>
+                        <div id="temperature-result" class="mt-4 hidden">
+                            <h3 class="font-bold mb-2">AI生成配比</h3>
+                            <div class="bg-gray-100 p-3 rounded">
+                                <p id="ratio-result" class="text-sm"></p>
+                            </div>
+                            <h3 class="font-bold mt-4 mb-2">调试指引</h3>
+                            <p id="guidance-result" class="text-sm text-gray-700"></p>
+                        </div>
+                    `;
+                    break;
+                case 'photo-color':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center">拍照识色</h2>
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-1 text-gray-700">选择画幅尺寸</label>
+                            <select id="painting-size-photo" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="four-thirds">四尺三开（46×69cm）</option>
+                                <option value="four-half">四尺对开（69×69cm）</option>
+                                <option value="three">三尺（50×100cm）</option>
+                                <option value="four">四尺整纸（69×138cm）</option>
+                                <option value="six">六尺（97×180cm）</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <label class="block text-sm font-bold mb-1 text-gray-700">选择画作类型</label>
+                            <select id="painting-type-photo" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary">
+                                <option value="landscape">山水画</option>
+                                <option value="flower-bird">花鸟画</option>
+                                <option value="figure">人物画</option>
+                            </select>
+                        </div>
+                        <div class="mb-4">
+                            <button class="bg-primary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full mb-2" onclick="takePhoto()">
+                                <i class="fa fa-camera mr-2"></i> 拍照
+                            </button>
+                            <button class="bg-secondary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full" onclick="uploadPhoto()">
+                                <i class="fa fa-upload mr-2"></i> 上传图片
+                            </button>
+                        </div>
+                        <div id="image-preview" class="mb-4 hidden">
+                            <img id="preview-img" src="" alt="预览" class="w-full h-48 object-contain border rounded">
+                        </div>
+                        <button class="bg-primary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline w-full" onclick="analyzeImage()" disabled id="analyze-btn">
+                            分析颜色
+                        </button>
+                        <div id="color-analysis-result" class="mt-4 hidden">
+                            <h3 class="font-bold mb-2">颜色分析结果</h3>
+                            <div class="bg-gray-100 p-3 rounded mb-3">
+                                <p class="text-sm"><span class="font-bold">主要颜色：</span><span id="main-color"></span></p>
+                                <p class="text-sm"><span class="font-bold">颜色比重：</span><span id="color-ratio"></span></p>
+                                <p class="text-sm mt-1"><span class="font-bold">建议克重：</span><span id="color-weight"></span></p>
+                                <p class="text-sm mt-1"><span class="font-bold">画幅尺寸：</span><span id="canvas-size"></span></p>
+                                <p class="text-sm mt-1"><span class="font-bold">画作类型：</span><span id="paint-type"></span></p>
+                            </div>
+                            <p class="text-sm"><span class="font-bold">调配方法：</span><span id="mixing-method"></span></p>
+                            <p class="text-sm mt-1"><span class="font-bold">注意事项：</span><span id="notes"></span></p>
+                        </div>
+                        <div class="mt-4">
+                            <h3 class="font-bold mb-2">新手教学</h3>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="bg-gray-100 p-2 rounded text-center text-sm" onclick="showTutorial('lady')">
+                                    簪花仕女图
+                                </div>
+                                <div class="bg-gray-100 p-2 rounded text-center text-sm" onclick="showTutorial('landscape')">
+                                    山水画入门
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'companion':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center">临摹教学</h2>
+                        <div class="flex flex-col items-center justify-center py-8">
+                            <i class="fa fa-cog text-4xl text-gray-400 mb-4"></i>
+                            <p class="text-xl text-gray-600">该功能正在开发中，敬请期待</p>
+                        </div>
+                    `;
+                    break;
+                case 'color-assistant':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center">色彩助手</h2>
+                        
+                        <!-- 调色盘模式 -->
+                        <div class="mb-6">
+                            <h3 class="font-bold mb-3 text-center">调色盘</h3>
+                            <div class="flex justify-center">
+                                <div class="relative">
+                                    <canvas id="color-palette" width="300" height="200" class="border-2 border-secondary rounded-lg cursor-crosshair"></canvas>
+                                    <div id="color-picker" class="absolute w-6 h-6 border-2 border-white rounded-full pointer-events-none hidden" style="transform: translate(-50%, -50%);"></div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 颜色信息展示 -->
+                        <div class="mb-4">
+                            <h3 class="font-bold mb-2">选择的颜色</h3>
+                            <div class="flex items-center justify-between bg-gray-50 p-3 rounded-lg">
+                                <div class="flex items-center">
+                                    <div id="selected-color" class="w-16 h-16 rounded-lg border-2 border-secondary mr-4 shadow-md" style="background-color: #8B4513;"></div>
+                                    <div>
+                                        <p class="font-bold" id="color-name">赭石</p>
+                                        <p class="text-sm text-gray-600" id="color-hex">#8B4513</p>
+                                    </div>
+                                </div>
+                                <button class="bg-secondary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" onclick="pickColorFromImage()">
+                                    <i class="fa fa-eyedropper mr-2"></i> 吸色
+                                </button>
+                            </div>
+                        </div>
+                        
+                        <!-- 常用国画颜色快速选择 -->
+                        <div class="mb-4">
+                            <h3 class="font-bold mb-2">常用国画颜色</h3>
+                            <div class="grid grid-cols-6 gap-2">
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #8B4513;" onclick="selectPresetColor('#8B4513', '赭石')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #4682B4;" onclick="selectPresetColor('#4682B4', '花青')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #DAA520;" onclick="selectPresetColor('#DAA520', '藤黄')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #CD5C5C;" onclick="selectPresetColor('#CD5C5C', '曙红')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #2F4F4F;" onclick="selectPresetColor('#2F4F4F', '墨绿')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #3E2723;" onclick="selectPresetColor('#3E2723', '墨黑')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #FF6347;" onclick="selectPresetColor('#FF6347', '朱磦')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #DC143C;" onclick="selectPresetColor('#DC143C', '胭脂')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #4169E1;" onclick="selectPresetColor('#4169E1', '酞青蓝')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #00CED1;" onclick="selectPresetColor('#00CED1', '石青')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #32CD32;" onclick="selectPresetColor('#32CD32', '石绿')"></div>
+                                <div class="w-10 h-10 rounded-lg cursor-pointer border-2 border-white hover:border-primary transition-all duration-200 shadow-sm" style="background-color: #FFD700;" onclick="selectPresetColor('#FFD700', '朱砂')"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- 生成配色方案按钮 -->
+                        <button class="bg-primary hover:bg-opacity-90 text-white font-bold py-3 px-4 rounded-lg focus:outline-none focus:shadow-outline transition-all duration-300 w-full" onclick="generateColorRatio()">
+                            <i class="fa fa-palette mr-2"></i> 生成配色方案
+                        </button>
+                        
+                        <!-- 配色方案结果 -->
+                        <div id="color-result" class="mt-4 hidden">
+                            <h3 class="font-bold mb-3">AI生成配色方案</h3>
+                            <div class="bg-gray-50 p-4 rounded-lg">
+                                <div class="mb-3">
+                                    <p class="font-bold text-sm mb-1">推荐配比</p>
+                                    <p class="text-sm" id="color-ratio-result"></p>
+                                </div>
+                                <div class="mb-3">
+                                    <p class="font-bold text-sm mb-1">建议克重</p>
+                                    <p class="text-sm" id="color-weight-result"></p>
+                                </div>
+                                <div>
+                                    <p class="font-bold text-sm mb-1">调配建议</p>
+                                    <p class="text-sm text-gray-700" id="color-suggestion"></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 吸色功能的隐藏画布 -->
+                        <canvas id="color-canvas" width="1" height="1" class="hidden"></canvas>
+                    `;
+                    
+                    // 初始化调色盘
+                    setTimeout(() => {
+                        initColorPalette();
+                    }, 100);
+                    break;
+                case 'tutorial':
+                    modalContent.innerHTML = `
+                        <h2 class="text-xl font-bold mb-4 text-center">基础配色教学</h2>
+                        <div class="grid grid-cols-2 gap-4 mb-4">
+                            <div class="bg-gray-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-gray-200 transition-all duration-300" onclick="showTutorialDetail('ink-basic')">
+                                <h3 class="font-bold">墨色调配基础</h3>
+                                <p class="text-sm text-gray-600">墨分五色：焦、浓、重、淡、清的调配方法</p>
+                            </div>
+                            <div class="bg-gray-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-gray-200 transition-all duration-300" onclick="showTutorialDetail('pigment-mix')">
+                                <h3 class="font-bold">常用颜料调配</h3>
+                                <p class="text-sm text-gray-600">国画颜料的搭配技巧与应用</p>
+                            </div>
+                            <div class="bg-gray-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-gray-200 transition-all duration-300" onclick="showTutorialDetail('season-color')">
+                                <h3 class="font-bold">季节色彩特点</h3>
+                                <p class="text-sm text-gray-600">不同季节的山水配色要点</p>
+                            </div>
+                            <div class="bg-gray-100 p-4 rounded-lg shadow-md cursor-pointer hover:bg-gray-200 transition-all duration-300" onclick="showTutorialDetail('figure-color')">
+                                <h3 class="font-bold">人物画配色</h3>
+                                <p class="text-sm text-gray-600">传统人物的肤色调配方法</p>
+                            </div>
+                        </div>
+                        <div id="tutorial-detail-content" class="hidden">
+                            <!-- 详细内容会在这里加载 -->
+                        </div>
+                    `;
+                    break;
+            }
+            
+            modal.classList.remove('hidden');
+        }
+        // 隐藏悬浮窗
+        function hideModal() {
+            const modal = document.getElementById('modal');
+            modal.classList.add('hidden');
+            // 恢复背景滚动
+            document.body.style.overflow = 'auto';
+        }
+        
+        // 处理模态框点击事件
+        function handleModalClick(event) {
+            // 如果点击的是模态框背景而不是内容
+            if (event.target === event.currentTarget) {
+                hideModal();
+            }
+        }
+        // 显示个人中心
+        function showProfile() {
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            modalContent.innerHTML = `
+                <h2 class="text-xl font-bold mb-4 text-center">个人中心</h2>
+                <div class="flex flex-col items-center mb-6">
+                    <div class="w-20 h-20 rounded-full bg-gray-300 flex items-center justify-center mb-2">
+                        <i class="fa fa-user-o text-4xl text-gray-500"></i>
+                    </div>
+                    <p class="text-gray-700">用户名</p>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between p-3 bg-gray-100 rounded">
+                        <span>我的收藏</span>
+                        <i class="fa fa-angle-right text-gray-500"></i>
+                    </div>
+                    <div class="flex items-center justify-between p-3 bg-gray-100 rounded">
+                        <span>历史记录</span>
+                        <i class="fa fa-angle-right text-gray-500"></i>
+                    </div>
+                    <div class="flex items-center justify-between p-3 bg-gray-100 rounded">
+                        <span>设置</span>
+                        <i class="fa fa-angle-right text-gray-500"></i>
+                    </div>
+                    <div class="flex items-center justify-between p-3 bg-gray-100 rounded">
+                        <span>关于我们</span>
+                        <i class="fa fa-angle-right text-gray-500"></i>
+                    </div>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+        // 播放视频
+        function playVideo(videoId) {
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            // 视频链接
+            const videoUrls = {
+                'video1': 'https://b23.tv/BV14TivBwE4a',
+                'video2': 'https://b23.tv/BV1CY4y1r78L',
+                'video3': 'https://b23.tv/BV1NB4y1h7au',
+                'video4': 'https://b23.tv/BV1LDUWBjEKF'
+            };
+            // 视频ID
+            const videoIds = {
+                'video1': 'BV14TivBwE4a',
+                'video2': 'BV1CY4y1r78L',
+                'video3': 'BV1NB4y1h7au',
+                'video4': 'BV1LDUWBjEKF'
+            };
+            const videoTitles = {
+                'video1': '国画调色零基础教程',
+                'video2': '国画调色进阶技巧教程',
+                'video3': '国画基础笔法进阶教程',
+                'video4': '国画用纸选择进阶教程'
+            };
+            const videoDescriptions = {
+                'video1': '详细讲解国画调色的零基础技巧，帮助你快速入门国画配色',
+                'video2': '详细讲解国画调色的进阶方法，帮助你提升国画配色水平',
+                'video3': '详细讲解国画基础笔法的进阶技巧，提升你的国画笔法水平',
+                'video4': '详细讲解国画用纸的选择技巧，帮助你挑选合适的国画用纸'
+            };
+            // 生成embed链接
+            let embedUrl;
+            if (videoId === 'video1') {
+                // 用户提供的B站视频embed链接
+                embedUrl = `https://player.bilibili.com/player.html?isOutside=true&aid=115830872348464&bvid=${videoIds[videoId]}&cid=35164520786&p=1`;
+            } else if (videoId === 'video2') {
+                // 用户提供的B站视频embed链接
+                embedUrl = `https://player.bilibili.com/player.html?isOutside=true&aid=639010546&bvid=${videoIds[videoId]}&cid=720314836&p=1`;
+            } else if (videoId === 'video3') {
+                // 用户提供的B站视频embed链接
+                embedUrl = `https://player.bilibili.com/player.html?isOutside=true&aid=601279736&bvid=${videoIds[videoId]}&cid=784601849&p=1`;
+            } else if (videoId === 'video4') {
+                // 用户提供的B站视频embed链接
+                embedUrl = `https://player.bilibili.com/player.html?isOutside=true&aid=115593390856819&bvid=${videoIds[videoId]}&cid=34186595729&p=1`;
+            } else {
+                // 其他B站视频的embed链接
+                embedUrl = `https://player.bilibili.com/player.html?bvid=${videoIds[videoId]}&page=1`;
+            }
+            modalContent.innerHTML = `
+                <h2 class="text-xl font-bold mb-4 text-center">${videoTitles[videoId]}</h2>
+                <iframe class="w-full aspect-video rounded-lg mb-4" src="${embedUrl}" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                <h3 class="font-bold mb-2">${videoTitles[videoId]}</h3>
+                <p class="text-sm text-gray-600">${videoDescriptions[videoId]}</p>
+            `;
+            modal.classList.remove('hidden');
+        }
+        // 温度调节 - 生成配比
+        function generateTemperatureRatio() {
+            const inkType = document.getElementById('ink-type').value;
+            const resultDiv = document.getElementById('temperature-result');
+            const ratioResult = document.getElementById('ratio-result');
+            const guidanceResult = document.getElementById('guidance-result');
+            
+            if (!inkType) {
+                alert('请输入墨汁类型');
+                return;
+            }
+            
+            // 模拟API调用 - 实际项目中应替换为真实API调用
+            setTimeout(() => {
+                ratioResult.textContent = `墨汁：水 = 6:4，建议添加少量赭石调色`;
+                guidanceResult.textContent = `1. 先取6份墨汁于调色盘中；2. 缓慢加入4份清水，边加边搅拌；3. 加入少量赭石粉末，调和均匀；4. 测试在废纸上，观察墨色是否符合预期。`;
+                resultDiv.classList.remove('hidden');
+            }, 1000);
+        }
+        // 拍照识色 - 拍照
+        function takePhoto() {
+            // 模拟拍照功能
+            alert('调用相机功能');
+        }
+        // 拍照识色 - 上传图片
+        function uploadPhoto() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const previewImg = document.getElementById('preview-img');
+                        const imagePreview = document.getElementById('image-preview');
+                        const analyzeBtn = document.getElementById('analyze-btn');
+                        
+                        previewImg.src = e.target.result;
+                        imagePreview.classList.remove('hidden');
+                        analyzeBtn.disabled = false;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+        // 拍照识色 - 分析图片
+        function analyzeImage() {
+            const resultDiv = document.getElementById('color-analysis-result');
+            const mainColor = document.getElementById('main-color');
+            const colorRatio = document.getElementById('color-ratio');
+            const colorWeight = document.getElementById('color-weight');
+            const mixingMethod = document.getElementById('mixing-method');
+            const notes = document.getElementById('notes');
+            const canvasSize = document.getElementById('canvas-size');
+            const paintType = document.getElementById('paint-type');
+            const size = document.getElementById('painting-size-photo').value;
+            const type = document.getElementById('painting-type-photo').value;
+            
+            // 显示加载状态
+            resultDiv.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-4">
+                    <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-sm text-gray-600">AI正在分析图片颜色...</p>
+                </div>
+            `;
+            resultDiv.classList.remove('hidden');
+            
+            // 模拟API调用 - 实际项目中应替换为真实API调用
+            setTimeout(() => {
+                // 模拟提取图片中的主要颜色
+                const previewImg = document.getElementById('preview-img');
+                const canvas = document.createElement('canvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = previewImg.width;
+                canvas.height = previewImg.height;
+                ctx.drawImage(previewImg, 0, 0);
+                const imageData = ctx.getImageData(0,0,canvas.width,canvas.height);
+                const data = imageData.data;
+                // 统计主要颜色
+                const colorCounts = {};
+                for (let i=0; i<data.length; i+=4) {
+                    const r = data[i];
+                    const g = data[i+1];
+                    const b = data[i+2];
+                    const hex = rgbToHex(r,g,b);
+                    if (colorCounts[hex]) {
+                        colorCounts[hex]++;
+                    } else {
+                        colorCounts[hex] = 1;
+                    }
+                }
+                // 找到出现最多的颜色
+                let maxCount = 0;
+                let mainColorHex = '#8B4513';
+                for (const [hex, count] of Object.entries(colorCounts)) {
+                    if (count > maxCount) {
+                        maxCount = count;
+                        mainColorHex = hex;
+                    }
+                }
+                const colorName = getColorName(mainColorHex);
+                // 根据主要颜色生成配色方案
+                let ratio, weight, method, note;
+                // 画幅尺寸信息
+                const sizeMap = {
+                    'four-thirds': { name: '四尺三开（46×69cm）', factor: 0.5 },
+                    'four-half': { name: '四尺对开（69×69cm）', factor: 0.75 },
+                    'three': { name: '三尺（50×100cm）', factor: 0.6 },
+                    'four': { name: '四尺整纸（69×138cm）', factor: 1 },
+                    'six': { name: '六尺（97×180cm）', factor: 1.8 }
+                };
+                const sizeInfo = sizeMap[size];
+                const typeMap = {
+                    'landscape': { typeName: '山水画', adjust: 1 },
+                    'flower-bird': { typeName: '花鸟画', adjust: 1.2 },
+                    'figure': { typeName: '人物画', adjust: 0.8 }
+                };
+                const typeInfo = typeMap[type];
+                const factor = sizeInfo.factor * typeInfo.adjust;
+                
+                switch(colorName) {
+                    case '赭石':
+                        ratio = `赭石：墨 = 7:3`;
+                        const baseWeight = 14;
+                        const adjustedWeight = Math.round(baseWeight * factor * 10) / 10;
+                        weight = `赭石${adjustedWeight}g，墨${Math.round(6 * factor * 10) / 10}g`;
+                        method = `1. 先将赭石与墨混合均匀；2. 加入适量清水稀释至所需浓度；3. 在废纸上测试颜色效果。`;
+                        note = `此配色适合秋季山水画作，建议在调配时先在废纸上测试颜色效果，根据需要调整比例。`;
+                        break;
+                    case '花青':
+                        ratio = `花青：水 = 6:4`;
+                        const baseWeight2 = 12;
+                        const adjustedWeight2 = Math.round(baseWeight2 * factor * 10) / 10;
+                        weight = `花青${adjustedWeight2}g，水${Math.round(10 * factor * 10) / 10}g`;
+                        method = `1. 先将花青倒入调色盘；2. 缓慢加入清水，边加边搅拌；3. 可加入少量墨增加层次感。`;
+                        note = `此配色适合青绿山水或花鸟的叶子，花青是冷色调，与藤黄调和可得到各种绿色。`;
+                        break;
+                    case '藤黄':
+                        ratio = `藤黄：水 = 5:5`;
+                        const baseWeight3 = 10;
+                        const adjustedWeight3 = Math.round(baseWeight3 * factor * 10) / 10;
+                        weight = `藤黄${adjustedWeight3}g，水${Math.round(10 * factor * 10) / 10}g`;
+                        method = `1. 先将藤黄倒入调色盘；2. 加入适量清水稀释；3. 可加入少量朱磦调整色温。`;
+                        note = `藤黄是国画中常用的黄色颜料，与花青调和可得到绿色，与曙红调和可得到橙色。`;
+                        break;
+                    case '曙红':
+                        ratio = `曙红：水 = 4:6`;
+                        const baseWeight4 = 8;
+                        const adjustedWeight4 = Math.round(baseWeight4 * factor * 10) / 10;
+                        weight = `曙红${adjustedWeight4}g，水${Math.round(12 * factor * 10) / 10}g`;
+                        method = `1. 先将曙红倒入调色盘；2. 加入适量清水稀释；3. 可加入少量白粉增加透明度。`;
+                        note = `此配色适合绘制花卉、人物面部等，曙红颜色鲜艳，调配时注意控制浓度，避免颜色过浓。`;
+                        break;
+                    case '朱磦':
+                        ratio = `朱磦：水 = 5:5`;
+                        const baseWeight5 = 10;
+                        const adjustedWeight5 = Math.round(baseWeight5 * factor * 10) / 10;
+                        weight = `朱磦${adjustedWeight5}g，水${Math.round(10 * factor * 10) / 10}g`;
+                        method = `1. 先将朱磦倒入调色盘；2. 加入适量清水稀释；3. 可加入少量藤黄调整为橘色。`;
+                        note = `朱磦是鲜艳的红色颜料，适合绘制花卉、人物衣物等，与藤黄调和可得到明亮的橘色。`;
+                        break;
+                    case '胭脂':
+                        ratio = `胭脂：墨 = 8:2`;
+                        const baseWeight6 = 16;
+                        const adjustedWeight6 = Math.round(baseWeight6 * factor * 10) / 10;
+                        weight = `胭脂${adjustedWeight6}g，墨${Math.round(4 * factor * 10) / 10}g`;
+                        method = `1. 先将胭脂与墨混合均匀；2. 加入适量清水稀释至所需浓度；3. 在废纸上测试颜色效果。`;
+                        note = `胭脂是深红色颜料，适合绘制花卉、人物嘴唇等，与墨调和可得到深沉的红色。`;
+                        break;
+                    case '酞青蓝':
+                        ratio = `酞青蓝：水 = 6:4`;
+                        const baseWeight7 = 12;
+                        const adjustedWeight7 = Math.round(baseWeight7 * factor * 10) / 10;
+                        weight = `酞青蓝${adjustedWeight7}g，水${Math.round(10 * factor * 10) / 10}g`;
+                        method = `1. 先将酞青蓝倒入调色盘；2. 缓慢加入清水，边加边搅拌；3. 可加入少量花青增加层次感。`;
+                        note = `酞青蓝是浓郁的蓝色颜料，适合绘制山水的远景、花鸟的叶子等，与花青调和可得到更深的蓝色。`;
+                        break;
+                    case '石青':
+                        ratio = `石青：墨 = 7:3`;
+                        const baseWeight8 = 14;
+                        const adjustedWeight8 = Math.round(baseWeight8 * factor * 10) / 10;
+                        weight = `石青${adjustedWeight8}g，墨${Math.round(6 * factor * 10) / 10}g`;
+                        method = `1. 先将石青与墨混合均匀；2. 加入适量清水稀释至所需浓度；3. 在废纸上测试颜色效果。`;
+                        note = `石青是矿物颜料，颜色浓郁，适合绘制山水的山石、建筑等，需要先研磨后使用。`;
+                        break;
+                    case '石绿':
+                        ratio = `石绿：花青 = 8:2`;
+                        const baseWeight9 = 16;
+                        const adjustedWeight9 = Math.round(baseWeight9 * factor * 10) / 10;
+                        weight = `石绿${adjustedWeight9}g，花青${Math.round(4 * factor * 10) / 10}g`;
+                        method = `1. 先将石绿与花青混合均匀；2. 加入适量清水稀释至所需浓度；3. 在废纸上测试颜色效果。`;
+                        note = `石绿是矿物颜料，适合绘制山水的草木、花鸟的叶子等，与花青调和可得到深沉的绿色。`;
+                        break;
+                    case '朱砂':
+                        ratio = `朱砂：水 = 5:5`;
+                        const baseWeight10 = 10;
+                        const adjustedWeight10 = Math.round(baseWeight10 * factor * 10) / 10;
+                        weight = `朱砂${adjustedWeight10}g，水${Math.round(10 * factor * 10) / 10}g`;
+                        method = `1. 先将朱砂倒入调色盘；2. 加入适量清水稀释；3. 可加入少量朱磦调整亮度。`;
+                        note = `朱砂是矿物颜料，颜色鲜艳持久，适合绘制人物衣物、花卉等，需要先研磨后使用。`;
+                        break;
+                    default:
+                        ratio = `${colorName}：墨 = 8:2`;
+                        const baseWeight11 = 16;
+                        const adjustedWeight11 = Math.round(baseWeight11 * factor * 10) / 10;
+                        weight = `${colorName}${adjustedWeight11}g，墨${Math.round(4 * factor * 10) / 10}g`;
+                        method = `1. 先将${colorName}与墨混合均匀；2. 加入适量清水稀释至所需浓度；3. 在废纸上测试颜色效果。`;
+                        note = `这是一个自定义颜色，建议先在废纸上测试颜色效果，根据画面需要调整墨色比例。`;
+                }
+                
+                mainColor.textContent = colorName;
+                colorRatio.textContent = ratio;
+                colorWeight.textContent = weight;
+                mixingMethod.textContent = method;
+                notes.textContent = note;
+                canvasSize.textContent = sizeInfo.name;
+                paintType.textContent = typeInfo.typeName;
+                
+                resultDiv.innerHTML = `
+                    <h3 class="font-bold mb-2">颜色分析结果</h3>
+                    <div class="bg-gray-100 p-3 rounded mb-3">
+                        <p class="text-sm"><span class="font-bold">主要颜色：</span><span id="main-color">${colorName}</span></p>
+                        <p class="text-sm"><span class="font-bold">颜色比重：</span><span id="color-ratio">${ratio}</span></p>
+                        <p class="text-sm mt-1"><span class="font-bold">建议克重：</span><span id="color-weight">${weight}</span></p>
+                        <p class="text-sm mt-1"><span class="font-bold">画幅尺寸：</span><span id="canvas-size">${sizeInfo.name}</span></p>
+                        <p class="text-sm mt-1"><span class="font-bold">画作类型：</span><span id="paint-type">${typeInfo.typeName}</span></p>
+                    </div>
+                    <p class="text-sm"><span class="font-bold">调配方法：</span><span id="mixing-method">${method}</span></p>
+                    <p class="text-sm mt-1"><span class="font-bold">注意事项：</span><span id="notes">${note}</span></p>
+                `;
+            }, 1500);
+        }
+        // 初始化调色盘
+        function initColorPalette() {
+            const canvas = document.getElementById('color-palette');
+            const ctx = canvas.getContext('2d');
+            const picker = document.getElementById('color-picker');
+            
+            // 创建渐变调色盘
+            const gradient = ctx.createLinearGradient(0, 0, canvas.width, 0);
+            gradient.addColorStop(0, '#ff0000');
+            gradient.addColorStop(0.16, '#ff8000');
+            gradient.addColorStop(0.33, '#ffff00');
+            gradient.addColorStop(0.5, '#80ff00');
+            gradient.addColorStop(0.66, '#00ff80');
+            gradient.addColorStop(0.83, '#0080ff');
+            gradient.addColorStop(1, '#8000ff');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 添加垂直白色渐变
+            const whiteGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            whiteGradient.addColorStop(0, 'rgba(255, 255, 255, 0)');
+            whiteGradient.addColorStop(1, 'rgba(255, 255, 255, 1)');
+            
+            ctx.fillStyle = whiteGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 添加垂直黑色渐变
+            const blackGradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+            blackGradient.addColorStop(0, 'rgba(0, 0, 0, 0)');
+            blackGradient.addColorStop(1, 'rgba(0, 0, 0, 1)');
+            
+            ctx.fillStyle = blackGradient;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // 添加鼠标事件
+            canvas.addEventListener('mousemove', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                picker.style.left = x + 'px';
+                picker.style.top = y + 'px';
+                picker.classList.remove('hidden');
+            });
+            
+            canvas.addEventListener('click', (e) => {
+                const rect = canvas.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const pixel = ctx.getImageData(x, y, 1, 1).data;
+                const color = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+                const hexColor = rgbToHex(pixel[0], pixel[1], pixel[2]);
+                const colorName = getColorName(hexColor);
+                
+                updateSelectedColor(color, hexColor, colorName);
+            });
+            
+            canvas.addEventListener('mouseleave', () => {
+                picker.classList.add('hidden');
+            });
+        }
+        
+        // RGB转HEX
+        function rgbToHex(r, g, b) {
+            return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1).toUpperCase();
+        }
+        
+        // 获取颜色名称
+        function getColorName(hex) {
+            const colorMap = {
+                '#8B4513': '赭石',
+                '#4682B4': '花青',
+                '#DAA520': '藤黄',
+                '#CD5C5C': '曙红',
+                '#2F4F4F': '墨绿',
+                '#3E2723': '墨黑',
+                '#FF6347': '朱磦',
+                '#9370DB': '紫色',
+                '#20B2AA': '青绿',
+                '#F4A460': '淡赭',
+                '#FFFFFF': '白粉',
+                '#000000': '墨黑',
+                '#DC143C': '胭脂',
+                '#4169E1': '酞青蓝',
+                '#00CED1': '石青',
+                '#32CD32': '石绿',
+                '#FFD700': '朱砂',
+                '#FF4500': '朱红',
+                '#8A2BE2': '紫花青',
+                '#F0E68C': '淡黄',
+                '#CD853F': '深赭'
+            };
+            // 如果颜色在map中，直接返回
+            if (colorMap[hex]) {
+                return colorMap[hex];
+            }
+            // 否则计算最接近的颜色
+            const hexToRgb = (hex) => {
+                const r = parseInt(hex.slice(1,3),16);
+                const g = parseInt(hex.slice(3,5),16);
+                const b = parseInt(hex.slice(5,7),16);
+                return [r,g,b];
+            };
+            const targetRgb = hexToRgb(hex);
+            let closestColor = '自定义色';
+            let minDistance = Infinity;
+            for (const [colorHex, colorName] of Object.entries(colorMap)) {
+                const rgb = hexToRgb(colorHex);
+                const distance = Math.sqrt(
+                    Math.pow(rgb[0]-targetRgb[0],2) +
+                    Math.pow(rgb[1]-targetRgb[1],2) +
+                    Math.pow(rgb[2]-targetRgb[2],2)
+                );
+                if (distance < minDistance) {
+                    minDistance = distance;
+                    closestColor = colorName;
+                }
+            }
+            return closestColor;
+        }
+        
+        // 更新选中的颜色
+        function updateSelectedColor(color, hex, name) {
+            const selectedColorDiv = document.getElementById('selected-color');
+            const colorNameSpan = document.getElementById('color-name');
+            const colorHexSpan = document.getElementById('color-hex');
+            
+            selectedColorDiv.style.backgroundColor = color;
+            colorNameSpan.textContent = name;
+            colorHexSpan.textContent = hex;
+            
+            // 添加动画效果
+            selectedColorDiv.classList.add('animate-pulse');
+            setTimeout(() => {
+                selectedColorDiv.classList.remove('animate-pulse');
+            }, 1000);
+        }
+        
+        // 选择预设颜色
+        function selectPresetColor(hex, name) {
+            const r = parseInt(hex.slice(1, 3), 16);
+            const g = parseInt(hex.slice(3, 5), 16);
+            const b = parseInt(hex.slice(5, 7), 16);
+            const color = `rgb(${r}, ${g}, ${b})`;
+            
+            updateSelectedColor(color, hex, name);
+        }
+        
+        // 从图片中吸色
+        function pickColorFromImage() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = 'image/*';
+            input.onchange = function(e) {
+                const file = e.target.files[0];
+                if (file) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const img = new Image();
+                        img.onload = function() {
+                            const canvas = document.getElementById('color-canvas');
+                            const ctx = canvas.getContext('2d');
+                            
+                            // 设置画布大小为图片大小
+                            canvas.width = img.width;
+                            canvas.height = img.height;
+                            ctx.drawImage(img, 0, 0);
+                            
+                            // 创建一个临时的图片查看器
+                            const modal = document.getElementById('modal');
+                            const modalContent = document.getElementById('modal-content');
+                            
+                            modalContent.innerHTML = `
+                                <h2 class="text-xl font-bold mb-4 text-center">从图片中吸色</h2>
+                                <div class="flex justify-center mb-4">
+                                    <div class="relative">
+                                        <img src="${e.target.result}" alt="吸色图片" class="max-w-full max-h-64 border-2 border-secondary rounded-lg cursor-crosshair">
+                                        <div id="image-picker" class="absolute w-6 h-6 border-2 border-white rounded-full pointer-events-none hidden" style="transform: translate(-50%, -50%);"></div>
+                                    </div>
+                                </div>
+                                <div class="flex justify-between">
+                                    <button class="bg-secondary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline" onclick="showModal('color-assistant')">
+                                        <i class="fa fa-arrow-left mr-2"></i> 返回
+                                    </button>
+                                    <button class="bg-primary hover:bg-opacity-80 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                                        <i class="fa fa-check mr-2"></i> 确认颜色
+                                    </button>
+                                </div>
+                            `;
+                            
+                            // 添加吸色功能
+                            setTimeout(() => {
+                                const imgElement = modalContent.querySelector('img');
+                                const picker = document.getElementById('image-picker');
+                                let selectedColor = null;
+                                
+                                imgElement.addEventListener('mousemove', (e) => {
+                                    const rect = imgElement.getBoundingClientRect();
+                                    const x = e.clientX - rect.left;
+                                    const y = e.clientY - rect.top;
+                                    
+                                    picker.style.left = x + 'px';
+                                    picker.style.top = y + 'px';
+                                    picker.classList.remove('hidden');
+                                });
+                                
+                                imgElement.addEventListener('click', (e) => {
+                                    const rect = imgElement.getBoundingClientRect();
+                                    const x = Math.floor((e.clientX - rect.left) * (img.width / rect.width));
+                                    const y = Math.floor((e.clientY - rect.top) * (img.height / rect.height));
+                                    
+                                    const pixel = ctx.getImageData(x, y, 1, 1).data;
+                                    const color = `rgb(${pixel[0]}, ${pixel[1]}, ${pixel[2]})`;
+                                    const hexColor = rgbToHex(pixel[0], pixel[1], pixel[2]);
+                                    const colorName = getColorName(hexColor);
+                                    
+                                    selectedColor = { color, hex: hexColor, name: colorName };
+                                    picker.style.backgroundColor = color;
+                                    
+                                    // 显示选中的颜色预览
+                                    const preview = document.createElement('div');
+                                    preview.className = 'fixed top-4 right-4 w-12 h-12 rounded-lg border-2 border-white shadow-lg z-50';
+                                    preview.style.backgroundColor = color;
+                                    document.body.appendChild(preview);
+                                    
+                                    setTimeout(() => {
+                                        document.body.removeChild(preview);
+                                    }, 2000);
+                                });
+                                
+                                // 为确认按钮添加点击事件
+                                const confirmButton = modalContent.querySelector('button.bg-primary');
+                                confirmButton.addEventListener('click', function() {
+                                    if (selectedColor) {
+                                        // 保存选中的颜色
+                                        const colorToSave = {
+                                            color: selectedColor.color,
+                                            hex: selectedColor.hex,
+                                            name: selectedColor.name
+                                        };
+                                        
+                                        // 先隐藏模态框
+                                        modal.classList.add('hidden');
+                                        
+                                        // 使用setTimeout确保模态框完全隐藏后再显示新内容
+                                        setTimeout(() => {
+                                            // 显示色彩助手页面
+                                            showModal('color-assistant');
+                                            
+                                            // 页面显示后，再次更新颜色
+                                            setTimeout(() => {
+                                                updateSelectedColor(colorToSave.color, colorToSave.hex, colorToSave.name);
+                                            }, 200);
+                                        }, 100);
+                                    } else {
+                                        alert('请先点击图片选择颜色');
+                                    }
+                                });
+                            }, 100);
+                        };
+                        img.src = e.target.result;
+                    };
+                    reader.readAsDataURL(file);
+                }
+            };
+            input.click();
+        }
+        
+        // 色彩助手 - 生成配色方案
+        function generateColorRatio() {
+            const selectedColorDiv = document.getElementById('selected-color');
+            const colorName = document.getElementById('color-name').textContent;
+            const colorHex = document.getElementById('color-hex').textContent;
+            const resultDiv = document.getElementById('color-result');
+            const ratioResult = document.getElementById('color-ratio-result');
+            const weightResult = document.getElementById('color-weight-result');
+            const suggestionResult = document.getElementById('color-suggestion');
+            
+            // 显示加载状态
+            resultDiv.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-4">
+                    <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-sm text-gray-600">AI正在生成配色方案...</p>
+                </div>
+            `;
+            resultDiv.classList.remove('hidden');
+            
+            // 模拟API调用 - 实际项目中应替换为真实API调用
+            setTimeout(() => {
+                // 根据不同颜色生成不同的配色方案
+                let ratio, weight, suggestion;
+                
+                switch(colorName) {
+                    case '赭石':
+                        ratio = `赭石：墨 = 7:3，可加少量藤黄调整色调`;
+                        weight = `赭石14g，墨6g，藤黄2g`;
+                        suggestion = `适合山水画的山石着色，可用于秋季山水的主色调。调配时先将赭石与墨混合，再加入少量藤黄增加温暖感。`;
+                        break;
+                    case '花青':
+                        ratio = `花青：水 = 6:4，可加少量墨增加层次感`;
+                        weight = `花青12g，墨3g，水10g`;
+                        suggestion = `适合绘制青绿山水或花鸟的叶子。花青是冷色调，与藤黄调和可得到各种绿色。`;
+                        break;
+                    case '藤黄':
+                        ratio = `藤黄：水 = 5:5，可加少量朱磦调整色温`;
+                        weight = `藤黄10g，朱磦2g，水10g`;
+                        suggestion = `藤黄是国画中常用的黄色颜料，与花青调和可得到绿色，与曙红调和可得到橙色。`;
+                        break;
+                    case '曙红':
+                        ratio = `曙红：水 = 4:6，可加少量白粉增加透明度`;
+                        weight = `曙红8g，白粉3g，水12g`;
+                        suggestion = `适合绘制花卉、人物面部等。曙红颜色鲜艳，调配时注意控制浓度，避免颜色过浓。`;
+                        break;
+                    case '朱磦':
+                        ratio = `朱磦：水 = 5:5，可加少量藤黄调整为橘色`;
+                        weight = `朱磦10g，藤黄3g，水10g`;
+                        suggestion = `朱磦是鲜艳的红色颜料，适合绘制花卉、人物衣物等，与藤黄调和可得到明亮的橘色。`;
+                        break;
+                    case '胭脂':
+                        ratio = `胭脂：墨 = 8:2，可加少量水调整浓度`;
+                        weight = `胭脂16g，墨4g，水5g`;
+                        suggestion = `胭脂是深红色颜料，适合绘制花卉、人物嘴唇等，与墨调和可得到深沉的红色。`;
+                        break;
+                    case '酞青蓝':
+                        ratio = `酞青蓝：水 = 6:4，可加少量花青增加层次感`;
+                        weight = `酞青蓝12g，花青3g，水10g`;
+                        suggestion = `酞青蓝是浓郁的蓝色颜料，适合绘制山水的远景、花鸟的叶子等，与花青调和可得到更深的蓝色。`;
+                        break;
+                    case '石青':
+                        ratio = `石青：墨 = 7:3，可加少量水调整浓度`;
+                        weight = `石青14g，墨6g，水5g`;
+                        suggestion = `石青是矿物颜料，颜色浓郁，适合绘制山水的山石、建筑等，需要先研磨后使用。`;
+                        break;
+                    case '石绿':
+                        ratio = `石绿：花青 = 8:2，可加少量藤黄调整色调`;
+                        weight = `石绿16g，花青4g，藤黄2g`;
+                        suggestion = `石绿是矿物颜料，适合绘制山水的草木、花鸟的叶子等，与花青调和可得到深沉的绿色。`;
+                        break;
+                    case '朱砂':
+                        ratio = `朱砂：水 = 5:5，可加少量朱磦调整亮度`;
+                        weight = `朱砂10g，朱磦2g，水10g`;
+                        suggestion = `朱砂是矿物颜料，颜色鲜艳持久，适合绘制人物衣物、花卉等，需要先研磨后使用。`;
+                        break;
+                    case '朱红':
+                        ratio = `朱红：水 = 4:6，可加少量曙红调整色调`;
+                        weight = `朱红8g，曙红2g，水12g`;
+                        suggestion = `朱红是鲜艳的红色颜料，适合绘制花卉、人物衣物等，与曙红调和可得到更深的红色。`;
+                        break;
+                    case '紫色':
+                        ratio = `花青：曙红 = 6:4，可加少量白粉增加透明度`;
+                        weight = `花青12g，曙红8g，白粉3g`;
+                        suggestion = `紫色可由花青和曙红调和得到，适合绘制花卉、人物衣物等，加入白粉可得到淡紫色。`;
+                        break;
+                    case '青绿':
+                        ratio = `花青：藤黄 = 3:7，可加少量墨增加层次感`;
+                        weight = `花青6g，藤黄14g，墨2g`;
+                        suggestion = `青绿是由花青和藤黄调和得到的淡绿色，适合绘制春季山水的草木、花鸟的叶子等。`;
+                        break;
+                    case '淡赭':
+                        ratio = `赭石：水 = 3:7，可加少量藤黄调整色调`;
+                        weight = `赭石6g，藤黄2g，水14g`;
+                        suggestion = `淡赭是淡的赭石色，适合绘制山水的山石、人物的肤色等，加入藤黄可得到更温暖的色调。`;
+                        break;
+                    case '白粉':
+                        ratio = `白粉：水 = 2:8，可加少量赭石调整为肤色`;
+                        weight = `白粉4g，赭石2g，水16g`;
+                        suggestion = `白粉是国画中常用的白色颜料，适合绘制花卉、人物的面部等，与赭石调和可得到肤色。`;
+                        break;
+                    case '墨绿':
+                        ratio = `花青：墨 = 7:3，可加少量水调整浓度`;
+                        weight = `花青14g，墨6g，水5g`;
+                        suggestion = `墨绿是由花青和墨调和得到的深绿色，适合绘制夏季山水的草木、松柏等。`;
+                        break;
+                    case '墨黑':
+                        ratio = `墨：水 = 8:2，可加少量赭石调整色调`;
+                        weight = `墨16g，水4g，赭石2g`;
+                        suggestion = `墨黑是浓墨色，适合绘制山水的山石、人物的头发等，加入赭石可得到暖黑色。`;
+                        break;
+                    case '紫花青':
+                        ratio = `花青：曙红 = 7:3，可加少量水调整浓度`;
+                        weight = `花青14g，曙红6g，水5g`;
+                        suggestion = `紫花青是由花青和曙红调和得到的深紫色，适合绘制花卉、人物衣物等。`;
+                        break;
+                    case '淡黄':
+                        ratio = `藤黄：水 = 3:7，可加少量白粉增加透明度`;
+                        weight = `藤黄6g，白粉2g，水14g`;
+                        suggestion = `淡黄是淡的藤黄色，适合绘制花卉、春季山水的新芽等，加入白粉可得到更浅的黄色。`;
+                        break;
+                    case '深赭':
+                        ratio = `赭石：墨 = 8:2，可加少量水调整浓度`;
+                        weight = `赭石16g，墨4g，水5g`;
+                        suggestion = `深赭是深的赭石色，适合绘制山水的山石、人物的衣物等，与墨调和可得到深沉的赭色。`;
+                        break;
+                    default:
+                        // 自定义色，根据最接近的颜色生成方案
+                        const closestColor = colorName;
+                        ratio = `${closestColor}：墨 = 8:2，可根据需要调整比例`;
+                        weight = `${closestColor}16g，墨4g`;
+                        suggestion = `这是一个自定义颜色，建议先在废纸上测试颜色效果，根据画面需要调整墨色比例。`;
+                }
+                
+                resultDiv.innerHTML = `
+                    <h3 class="font-bold mb-3">AI生成配色方案</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="mb-3">
+                            <p class="font-bold text-sm mb-1">推荐配比</p>
+                            <p class="text-sm">${ratio}</p>
+                        </div>
+                        <div class="mb-3">
+                            <p class="font-bold text-sm mb-1">建议克重</p>
+                            <p class="text-sm">${weight}</p>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm mb-1">调配建议</p>
+                            <p class="text-sm text-gray-700">${suggestion}</p>
+                        </div>
+                    </div>
+                `;
+                
+                // 添加动画效果
+                resultDiv.classList.add('animate-fadeIn');
+            }, 1500);
+        }
+        // 显示教程
+        function showTutorial(type) {
+            const modal = document.getElementById('modal');
+            const modalContent = document.getElementById('modal-content');
+            
+            let title, content;
+            
+            if (type === 'lady') {
+                title = '簪花仕女图教程';
+                content = `
+                    <p class="text-sm mt-2">《簪花仕女图》是唐代画家周昉的作品，描绘了唐代贵族妇女的生活场景。</p>
+                    <h4 class="font-bold mt-3 mb-1">配色要点：</h4>
+                    <ul class="list-disc list-inside text-sm">
+                        <li>人物肤色：赭石+朱磦+少量白粉</li>
+                        <li>衣物色彩：以红色、青色为主</li>
+                        <li>花卉：曙红+藤黄调配</li>
+                    </ul>
+                    <h4 class="font-bold mt-3 mb-1">绘制步骤：</h4>
+                    <ol class="list-decimal list-inside text-sm">
+                        <li>先用淡墨勾勒人物轮廓</li>
+                        <li>分染面部和手部肤色</li>
+                        <li>平涂衣物底色</li>
+                        <li>分染衣物花纹</li>
+                        <li>点染花卉和头饰</li>
+                    </ol>
+                `;
+            } else if (type === 'landscape') {
+                title = '山水画入门教程';
+                content = `
+                    <p class="text-sm mt-2">山水画是中国传统绘画的重要门类，以自然山水为主要描绘对象。</p>
+                    <h4 class="font-bold mt-3 mb-1">配色要点：</h4>
+                    <ul class="list-disc list-inside text-sm">
+                        <li>山石：墨色为主，可加赭石或花青</li>
+                        <li>树木：墨绿（花青+墨）或汁绿（花青+藤黄）</li>
+                        <li>云水：留白或淡墨渲染</li>
+                    </ul>
+                    <h4 class="font-bold mt-3 mb-1">绘制步骤：</h4>
+                    <ol class="list-decimal list-inside text-sm">
+                        <li>确定构图，勾勒山石轮廓</li>
+                        <li>皴擦山石纹理</li>
+                        <li>渲染山石明暗</li>
+                        <li>添加树木、云水</li>
+                        <li>点苔、设色</li>
+                    </ol>
+                `;
+            }
+            
+            modalContent.innerHTML = `
+                <h2 class="text-xl font-bold mb-4 text-center">${title}</h2>
+                <div class="bg-gray-100 p-3 rounded">
+                    ${content}
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+        // 显示基础教学详细内容
+        function showTutorialDetail(type) {
+            const detailContent = document.getElementById('tutorial-detail-content');
+            let content = '';
+            switch(type) {
+                case 'ink-basic':
+                    content = `
+                        <h3 class="text-xl font-bold mb-3">墨色调配基础</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-sm mt-2">墨分五色：焦、浓、重、淡、清。通过控制水与墨的比例来实现不同深浅的墨色。</p>
+                            <ul class="list-disc list-inside text-sm mt-2">
+                                <li>焦墨：墨汁原浆，不加水，颜色最深，适合表现山石的轮廓和纹理</li>
+                                <li>浓墨：墨汁7分水3分，颜色浓郁，适合表现主要的线条和结构</li>
+                                <li>重墨：墨汁5分水5分，颜色适中，适合表现画面的主体部分</li>
+                                <li>淡墨：墨汁3分水7分，颜色较淡，适合表现远景和次要的细节</li>
+                                <li>清墨：墨汁1分水9分，颜色最淡，适合表现云雾和水的效果</li>
+                            </ul>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">调配技巧</h4>
+                                <p class="text-sm">1. 先在调色盘中倒入适量墨汁，注意不要一次性倒太多，避免浪费</p>
+                                <p class="text-sm">2. 缓慢加入清水，边加边搅拌，搅拌时要顺着一个方向，避免产生气泡</p>
+                                <p class="text-sm">3. 在废纸上测试墨色，直到达到理想效果，测试时要使用和作画相同的纸张</p>
+                                <p class="text-sm">4. 不同品牌的墨汁浓度不同，需要根据实际情况调整水量</p>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">注意事项</h4>
+                                <p class="text-sm">1. 墨汁要现调现用，避免长时间放置导致沉淀</p>
+                                <p class="text-sm">2. 调色盘要保持清洁，避免不同墨色混合污染</p>
+                                <p class="text-sm">3. 水要用清水，避免使用含有杂质的水</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'pigment-mix':
+                    content = `
+                        <h3 class="text-xl font-bold mb-3">常用颜料调配</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-sm mt-1">国画常用颜料包括矿物颜料和植物颜料，以下是一些常用配色：</p>
+                            <ul class="list-disc list-inside text-sm mt-2">
+                                <li>赭石+墨=赭墨（常用于山石，表现山石的质感和立体感）</li>
+                                <li>花青+藤黄=绿色（常用于树叶，根据比例不同可以调出不同深浅的绿色）</li>
+                                <li>曙红+藤黄=橙色（常用于花卉，表现花卉的鲜艳色彩）</li>
+                                <li>花青+墨=墨绿（常用于松柏，表现松柏的深沉色彩）</li>
+                                <li>曙红+墨=胭脂红（常用于花卉，表现花卉的深沉色彩）</li>
+                                <li>藤黄+朱磦=橘黄（常用于花卉，表现花卉的明亮色彩）</li>
+                            </ul>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">注意事项</h4>
+                                <p class="text-sm">1. 矿物颜料需要先研磨后使用，研磨时要使用清水，研磨至细腻无颗粒</p>
+                                <p class="text-sm">2. 植物颜料容易褪色，注意保存，避免阳光直射</p>
+                                <p class="text-sm">3. 调配时先在调色盘边缘试色，避免混合过多导致颜色不均</p>
+                                <p class="text-sm">4. 不同颜料的混合顺序会影响最终的颜色效果，需要根据实际情况调整</p>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">颜料保存</h4>
+                                <p class="text-sm">1. 颜料要密封保存，避免水分蒸发</p>
+                                <p class="text-sm">2. 矿物颜料要放在干燥的地方，避免受潮</p>
+                                <p class="text-sm">3. 植物颜料要放在阴凉的地方，避免高温变质</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'season-color':
+                    content = `
+                        <h3 class="text-xl font-bold mb-3">季节色彩特点</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-sm mt-1">不同季节的山水画配色特点：</p>
+                            <ul class="list-disc list-inside text-sm mt-2">
+                                <li>春季：以嫩绿、淡青为主，可加入少量藤黄表现新芽，表现春天的生机和活力</li>
+                                <li>夏季：以深绿、墨绿为主，可加入花青表现浓郁的草木，表现夏天的繁茂和浓郁</li>
+                                <li>秋季：以赭石、藤黄为主，可加入少量曙红表现红叶，表现秋天的丰收和萧瑟</li>
+                                <li>冬季：以墨色、淡青为主，留白表现积雪，表现冬天的宁静和寒冷</li>
+                            </ul>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">配色示例</h4>
+                                <p class="text-sm">春季山水：花青+藤黄（1:2）调配嫩绿，淡墨勾勒山石，表现春天的清新</p>
+                                <p class="text-sm">夏季山水：花青+墨（3:1）调配墨绿，浓墨勾勒山石，表现夏天的浓郁</p>
+                                <p class="text-sm">秋季山水：赭石+墨（3:1）调配赭墨，藤黄表现黄叶，表现秋天的丰收</p>
+                                <p class="text-sm">冬季山水：淡墨勾勒山石，留白表现积雪，表现冬天的宁静</p>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">配色技巧</h4>
+                                <p class="text-sm">1. 春季配色要清新淡雅，避免使用过于浓郁的颜色</p>
+                                <p class="text-sm">2. 夏季配色要浓郁深沉，表现草木的繁茂</p>
+                                <p class="text-sm">3. 秋季配色要温暖厚重，表现丰收的景象</p>
+                                <p class="text-sm">4. 冬季配色要简洁素雅，表现冬天的宁静</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'figure-color':
+                    content = `
+                        <h3 class="text-xl font-bold mb-3">人物画配色</h3>
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <p class="text-sm mt-1">传统人物画肤色调配：</p>
+                            <ul class="list-disc list-inside text-sm mt-2">
+                                <li>男性：赭石+朱磦+少量墨（5:3:1），表现男性的阳刚之气</li>
+                                <li>女性：赭石+朱磦+少量白粉（4:3:2），表现女性的柔美</li>
+                                <li>老人：赭石+墨+少量朱磦（4:2:1），表现老人的沧桑</li>
+                                <li>儿童：赭石+朱磦+少量藤黄（4:3:1），表现儿童的天真活泼</li>
+                            </ul>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">衣物配色</h4>
+                                <p class="text-sm">古代人物衣物：以青、红、黄为主，根据身份等级选择颜色，帝王用黄色，官员用红色，平民用淡色</p>
+                                <p class="text-sm">平民衣物：以淡赭、墨色为主，避免鲜艳颜色，表现平民的朴素</p>
+                                <p class="text-sm">神仙人物：以白色、淡青为主，表现神仙的飘逸</p>
+                            </div>
+                            <div class="mt-4">
+                                <h4 class="font-bold mb-2">配色技巧</h4>
+                                <p class="text-sm">1. 肤色要多次晕染，表现皮肤的质感</p>
+                                <p class="text-sm">2. 衣物配色要根据人物的身份和性格选择</p>
+                                <p class="text-sm">3. 要注意颜色的对比和协调，避免颜色过于单调或过于杂乱</p>
+                            </div>
+                        </div>
+                    `;
+                    break;
+            }
+            detailContent.innerHTML = content;
+            detailContent.classList.remove('hidden');
+            // 滚动到详细内容
+            detailContent.scrollIntoView({ behavior: 'smooth' });
+        }
+        // 生成临摹颜料方案
+        function generateCopyScheme() {
+            const size = document.getElementById('painting-size').value;
+            const type = document.getElementById('painting-type').value;
+            const resultDiv = document.getElementById('copy-result');
+            const sizeText = document.getElementById('copy-size');
+            const typeText = document.getElementById('copy-type');
+            const pigmentsList = document.getElementById('copy-pigments');
+            const suggestionText = document.getElementById('copy-suggestion');
+            
+            // 显示加载状态
+            resultDiv.innerHTML = `
+                <div class="flex flex-col items-center justify-center py-4">
+                    <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin mb-2"></div>
+                    <p class="text-sm text-gray-600">AI正在生成临摹颜料方案...</p>
+                </div>
+            `;
+            resultDiv.classList.remove('hidden');
+            
+            // 模拟计算
+            setTimeout(() => {
+                // 画幅尺寸对应的面积系数
+                const sizeMap = {
+                    'four-thirds': { name: '四尺三开（46×69cm）', factor: 0.5 },
+                    'four-half': { name: '四尺对开（69×69cm）', factor: 0.75 },
+                    'three': { name: '三尺（50×100cm）', factor: 0.6 },
+                    'four': { name: '四尺整纸（69×138cm）', factor: 1 },
+                    'six': { name: '六尺（97×180cm）', factor: 1.8 }
+                };
+                // 画作类型对应的颜料
+                const typeMap = {
+                    'landscape': {
+                        name: '山水画',
+                        pigments: [
+                            '墨汁（20ml）',
+                            '赭石（15g）',
+                            '花青（10g）',
+                            '藤黄（8g）',
+                            '石青（5g）'
+                        ],
+                        suggestion: '山水画以墨色为主，赭石用于山石着色，花青和藤黄调配绿色用于草木，石青用于远景山石。建议先勾勒轮廓，再逐步着色。'
+                    },
+                    'flower-bird': {
+                        name: '花鸟画',
+                        pigments: [
+                            '墨汁（15ml）',
+                            '藤黄（12g）',
+                            '曙红（10g）',
+                            '花青（8g）',
+                            '白粉（5g）'
+                        ],
+                        suggestion: '花鸟画需要鲜艳的颜色，藤黄和曙红调配橙色用于花卉，花青用于叶子，白粉用于提亮。注意颜色的层次感，先淡后浓。'
+                    },
+                    'figure': {
+                        name: '人物画',
+                        pigments: [
+                            '墨汁（15ml）',
+                            '赭石（12g）',
+                            '朱磦（8g）',
+                            '白粉（10g）',
+                            '曙红（5g）'
+                        ],
+                        suggestion: '人物画肤色调配使用赭石、朱磦和白粉，曙红用于嘴唇和衣物，墨汁用于勾勒轮廓。注意肤色的均匀性，多次晕染。'
+                    }
+                };
+                const sizeInfo = sizeMap[size];
+                const typeInfo = typeMap[type];
+                // 根据面积系数调整用量
+                const adjustedPigments = typeInfo.pigments.map(pigment => {
+                    const [name, amount] = pigment.split('（');
+                    const num = parseFloat(amount.split('）')[0]);
+                    const unit = amount.split('）')[0].replace(num, '');
+                    const adjustedNum = Math.round(num * sizeInfo.factor * 10) / 10;
+                    return `${name}（${adjustedNum}${unit}）`;
+                });
+                sizeText.textContent = sizeInfo.name;
+                typeText.textContent = typeInfo.name;
+                pigmentsList.innerHTML = adjustedPigments.map(p => `<li>${p}</li>`).join('');
+                suggestionText.textContent = `${typeInfo.suggestion} 根据画幅大小，适当调整颜料用量，避免浪费。`;
+                // 更新结果
+                resultDiv.innerHTML = `
+                    <h3 class="font-bold mb-3">临摹颜料方案</h3>
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="mb-3">
+                            <p class="font-bold text-sm mb-1">画幅尺寸：<span id="copy-size">${sizeInfo.name}</span></p>
+                            <p class="font-bold text-sm mb-1">画作类型：<span id="copy-type">${typeInfo.name}</span></p>
+                        </div>
+                        <div class="mb-3">
+                            <p class="font-bold text-sm mb-1">所需颜料及用量</p>
+                            <ul id="copy-pigments" class="list-disc list-inside text-sm">
+                                ${adjustedPigments.map(p => `<li>${p}</li>`).join('')}
+                            </ul>
+                        </div>
+                        <div>
+                            <p class="font-bold text-sm mb-1">调配建议</p>
+                            <p class="text-sm text-gray-700" id="copy-suggestion">${typeInfo.suggestion} 根据画幅大小，适当调整颜料用量，避免浪费。</p>
+                        </div>
+                    </div>
+                `;
+            }, 1500);
+        }
+        // 智能配墨计算器相关函数
+        function getMaterialFactor(material) {
+            const materialFactors = {
+                '宣纸': 1.0,
+                '卡纸': 0.8,
+                '绢纸': 1.2,
+                '皮纸': 1.1,
+                '竹纸': 0.9,
+                '毛边纸': 0.7
+            };
+            
+            for (const [key, value] of Object.entries(materialFactors)) {
+                if (material.includes(key)) {
+                    return value;
+                }
+            }
+            return 1.0;
+        }
+        
+        function getSizeFactor(size) {
+            const sizeFactors = {
+                '四尺': 1.0,
+                '六尺': 1.5,
+                '八尺': 2.0,
+                '三尺': 0.7,
+                '二尺': 0.5
+            };
+            
+            for (const [key, value] of Object.entries(sizeFactors)) {
+                if (size.includes(key)) {
+                    return value;
+                }
+            }
+            return 1.0;
+        }
+        
+        function getWaterFactor(fontType, brushSize) {
+            let fontFactor = 0.5;
+            let brushFactor = 1.0;
+            
+            // 根据字体类型调整
+            if (fontType.includes('草')) {
+                fontFactor = 0.3; // 草书需要浓墨
+            } else if (fontType.includes('楷')) {
+                fontFactor = 0.5; // 楷书中等浓度
+            } else if (fontType.includes('行')) {
+                fontFactor = 0.4; // 行书稍浓
+            } else if (fontType.includes('隶')) {
+                fontFactor = 0.6; // 隶书稍淡
+            } else if (fontType.includes('篆')) {
+                fontFactor = 0.4; // 篆书需要浓墨
+            }
+            
+            // 根据笔毫大小调整
+            if (brushSize.includes('大') || brushSize.includes('斗')) {
+                brushFactor = 1.2; // 大笔需要更多水
+            } else if (brushSize.includes('小')) {
+                brushFactor = 0.8; // 小笔需要较少水
+            }
+            
+            return fontFactor * brushFactor;
+        }
+        
+        function getStyleAdjustment(modelInfo) {
+            if (modelInfo.includes('兰亭') || modelInfo.includes('二王')) {
+                return { inkFactor: 0.9, waterFactor: 1.1 }; // 二王风格偏淡
+            } else if (modelInfo.includes('颜') || modelInfo.includes('柳')) {
+                return { inkFactor: 1.1, waterFactor: 0.9 }; // 颜柳风格偏浓
+            } else if (modelInfo.includes('米芾') || modelInfo.includes('苏轼')) {
+                return { inkFactor: 1.0, waterFactor: 1.0 }; // 宋四家适中
+            } else if (modelInfo.includes('怀素') || modelInfo.includes('张旭')) {
+                return { inkFactor: 1.2, waterFactor: 0.8 }; // 狂草需要浓墨
+            } else {
+                return { inkFactor: 1.0, waterFactor: 1.0 }; // 默认
+            }
+        }
+        
+        function generateSuggestion(material, fontType, modelInfo, concentration) {
+            let suggestions = [];
+            
+            // 材质相关建议
+            if (material.includes('宣纸')) {
+                suggestions.push('宣纸吸水性强，建议墨色稍浓，避免晕染过大');
+            } else if (material.includes('卡纸')) {
+                suggestions.push('卡纸表面光滑，墨色宜适中，书写速度可稍快');
+            } else if (material.includes('绢纸')) {
+                suggestions.push('绢纸质地细腻，墨色宜均匀，建议多次晕染');
+            }
+            
+            // 字体相关建议
+            if (fontType.includes('楷')) {
+                suggestions.push('楷书讲究笔画清晰，墨色宜均匀，避免过淡导致笔画不清');
+            } else if (fontType.includes('行')) {
+                suggestions.push('行书流畅自然，墨色可稍浓，便于表现笔势连贯');
+            } else if (fontType.includes('草')) {
+                suggestions.push('草书笔势奔放，墨色宜浓，便于表现线条的力度变化');
+            }
+            
+            // 字帖相关建议
+            if (modelInfo) {
+                suggestions.push(`参考${modelInfo}的风格特点，注意墨色变化的节奏感`);
+            }
+            
+            // 浓度相关建议
+            suggestions.push(`当前墨色${concentration}，建议先在废纸上测试，根据实际效果微调水量`);
+            
+            return suggestions.join('。') + '。';
+        }
+        
+        function updateInkResult(inkAmount, waterAmount, inkRatio, waterRatio, suggestion, concentration) {
+            const resultDiv = document.getElementById('ink-calculation-result');
+            
+            resultDiv.innerHTML = `
+                <div class="bg-gray-50 rounded-lg p-4 border border-gray-200">
+                    <h3 class="font-bold text-lg mb-3 text-center">配墨方案</h3>
+                    
+                    <!-- 旋钮调节器 -->
+                    <div class="flex justify-center mb-6">
+                        <div class="relative w-40 h-40">
+                            <!-- 旋钮轨道 -->
+                            <div class="absolute inset-0 rounded-full border-4 border-gray-300"></div>
+                            <!-- 旋钮指示器 -->
+                            <div id="ink-knob" class="absolute w-8 h-8 bg-primary rounded-full border-2 border-white shadow-lg cursor-pointer" 
+                                 style="top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(0deg) translateX(64px); transition: transform 0.3s ease;"></div>
+                            <!-- 旋钮中心 -->
+                            <div class="absolute inset-0 flex items-center justify-center">
+                                <div class="w-20 h-20 bg-white rounded-full border-2 border-gray-300 flex items-center justify-center">
+                                    <span id="ink-concentration" class="text-lg font-bold text-primary">${concentration}</span>
+                                </div>
+                            </div>
+                            <!-- 淡浓标识 -->
+                            <div class="absolute bottom-0 left-0 transform -translate-x-6 translate-y-1/2 text-red-600 font-bold">淡</div>
+                            <div class="absolute bottom-0 right-0 transform translate-x-6 translate-y-1/2 text-red-600 font-bold">浓</div>
+                        </div>
+                    </div>
+                    
+                    <!-- 配墨量显示 -->
+                    <div class="grid grid-cols-2 gap-4 mb-4">
+                        <div class="bg-white p-3 rounded-lg text-center shadow-sm">
+                            <p class="text-sm text-gray-600 mb-1">墨汁</p>
+                            <p id="ink-amount" class="text-2xl font-bold text-primary">${inkAmount}毫升</p>
+                        </div>
+                        <div class="bg-white p-3 rounded-lg text-center shadow-sm">
+                            <p class="text-sm text-gray-600 mb-1">清水</p>
+                            <p id="water-amount" class="text-2xl font-bold text-blue-500">${waterAmount}毫升</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 配比信息 -->
+                    <div class="bg-white p-3 rounded-lg mb-4 shadow-sm">
+                        <p class="text-sm font-bold mb-1">配比比例</p>
+                        <p id="ink-ratio" class="text-sm">墨汁 : 水 = ${inkRatio} : ${waterRatio}</p>
+                    </div>
+                    
+                    <!-- 使用建议 -->
+                    <div class="bg-white p-3 rounded-lg shadow-sm">
+                        <p class="text-sm font-bold mb-1">使用建议</p>
+                        <p id="ink-suggestion" class="text-sm text-gray-700">
+                            ${suggestion}
+                        </p>
+                    </div>
+                </div>
+            `;
+            
+            resultDiv.classList.remove('hidden');
+        }
+        
+        function initInkKnob(baseInkAmount, baseWaterAmount) {
+            const knob = document.getElementById('ink-knob');
+            const concentrationText = document.getElementById('ink-concentration');
+            const inkAmountText = document.getElementById('ink-amount');
+            const waterAmountText = document.getElementById('water-amount');
+            const ratioText = document.getElementById('ink-ratio');
+            const suggestionText = document.getElementById('ink-suggestion');
+            
+            let isDragging = false;
+            let currentRotation = 0;
+            
+            // 旋钮拖动功能
+            knob.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                e.preventDefault();
+            });
+            
+            document.addEventListener('mousemove', (e) => {
+                if (!isDragging) return;
+                
+                const knobRect = knob.parentElement.getBoundingClientRect();
+                const centerX = knobRect.left + knobRect.width / 2;
+                const centerY = knobRect.top + knobRect.height / 2;
+                
+                const angle = Math.atan2(e.clientY - centerY, e.clientX - centerX);
+                let degrees = (angle * 180 / Math.PI) + 90;
+                
+                // 限制旋转范围在 -120 到 120 度之间
+                degrees = Math.max(-120, Math.min(120, degrees));
+                
+                currentRotation = degrees;
+                knob.style.transform = `translate(-50%, -50%) rotate(${degrees}deg) translateX(64px)`;
+                
+                // 根据旋转角度调整墨水量
+                updateAmountByRotation(degrees, baseInkAmount, baseWaterAmount);
+            });
+            
+            document.addEventListener('mouseup', () => {
+                isDragging = false;
+            });
+            
+            // 触摸设备支持
+            knob.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                e.preventDefault();
+            });
+            
+            document.addEventListener('touchmove', (e) => {
+                if (!isDragging) return;
+                
+                const touch = e.touches[0];
+                const knobRect = knob.parentElement.getBoundingClientRect();
+                const centerX = knobRect.left + knobRect.width / 2;
+                const centerY = knobRect.top + knobRect.height / 2;
+                
+                const angle = Math.atan2(touch.clientY - centerY, touch.clientX - centerX);
+                let degrees = (angle * 180 / Math.PI) + 90;
+                
+                degrees = Math.max(-120, Math.min(120, degrees));
+                
+                currentRotation = degrees;
+                knob.style.transform = `translate(-50%, -50%) rotate(${degrees}deg) translateX(64px)`;
+                
+                updateAmountByRotation(degrees, baseInkAmount, baseWaterAmount);
+            });
+            
+            document.addEventListener('touchend', () => {
+                isDragging = false;
+            });
+        }
+        
+        function updateAmountByRotation(degrees, baseInkAmount, baseWaterAmount) {
+            const concentrationText = document.getElementById('ink-concentration');
+            const inkAmountText = document.getElementById('ink-amount');
+            const waterAmountText = document.getElementById('water-amount');
+            const ratioText = document.getElementById('ink-ratio');
+            const suggestionText = document.getElementById('ink-suggestion');
+            
+            // 将角度映射到浓度系数 (-120度 = 最淡, 120度 = 最浓)
+            const concentrationFactor = (degrees + 120) / 240; // 0 到 1
+            
+            // 计算新的墨水量
+            let newInkAmount, newWaterAmount, concentration;
+            
+            if (concentrationFactor < 0.33) {
+                // 淡墨
+                concentration = '淡墨';
+                newInkAmount = Math.ceil(baseInkAmount * 0.7);
+                newWaterAmount = Math.ceil(baseWaterAmount * 1.5);
+            } else if (concentrationFactor < 0.66) {
+                // 中等
+                concentration = '中等';
+                newInkAmount = baseInkAmount;
+                newWaterAmount = baseWaterAmount;
+            } else {
+                // 浓墨
+                concentration = '浓墨';
+                newInkAmount = Math.ceil(baseInkAmount * 1.3);
+                newWaterAmount = Math.ceil(baseWaterAmount * 0.7);
+            }
+            
+            // 确保最小量
+            newInkAmount = Math.max(newInkAmount, 3);
+            newWaterAmount = Math.max(newWaterAmount, 1);
+            
+            // 计算新比例
+            const gcd = getGCD(newInkAmount, newWaterAmount);
+            const inkRatio = newInkAmount / gcd;
+            const waterRatio = newWaterAmount / gcd;
+            
+            // 更新显示
+            concentrationText.textContent = concentration;
+            inkAmountText.textContent = `${newInkAmount}毫升`;
+            waterAmountText.textContent = `${newWaterAmount}毫升`;
+            ratioText.textContent = `墨汁 : 水 = ${inkRatio} : ${waterRatio}`;
+            
+            // 更新建议
+            let suggestion = '';
+            if (concentration === '淡墨') {
+                suggestion = '当前为淡墨状态，适合表现细腻的线条和层次。建议书写速度稍慢，避免墨水不足导致笔画干枯。';
+            } else if (concentration === '中等') {
+                suggestion = '当前为中等浓度，适合大多数书法创作。建议先在废纸上测试墨色，根据实际效果微调。';
+            } else {
+                suggestion = '当前为浓墨状态，适合表现厚重的线条和强烈的对比。建议控制书写速度，避免墨水过多导致晕染。';
+            }
+            
+            suggestionText.textContent = suggestion;
+        }
+        
+        function getGCD(a, b) {
+            while (b !== 0) {
+                const temp = b;
+                b = a % b;
+                a = temp;
+            }
+            return a;
+        }
+        // 色环交互
+        document.addEventListener('DOMContentLoaded', function() {
+            // 模拟色环交互
+            document.addEventListener('click', function(e) {
+                if (e.target && e.target.id === 'color-wheel') {
+                    // 模拟选择颜色
+                    const colors = [
+                        { name: '赭石', color: '#8B4513' },
+                        { name: '花青', color: '#4682B4' },
+                        { name: '藤黄', color: '#DAA520' },
+                        { name: '曙红', color: '#CD5C5C' },
+                        { name: '墨绿', color: '#2F4F4F' }
+                    ];
+                    
+                    const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                    document.getElementById('selected-color').style.backgroundColor = randomColor.color;
+                    document.getElementById('color-name').textContent = randomColor.name;
+                }
+            });
+        });
+    </script>
+</body>
+</html>
